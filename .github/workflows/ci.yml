@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Show context
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ACTION: ${{ github.event.action }}
+          STACK: ${{ toJSON(github.event.pull_request.stack) }}
+        run: |
+          echo "action=$ACTION base_ref=$BASE_REF base_sha=$BASE_SHA head_sha=$HEAD_SHA"
+          echo "stack=$STACK"
+          git version
+          git rev-parse --show-object-format
+          git rev-parse "refs/remotes/origin/$BASE_REF"
+      - name: Check Signed-off-by trailers
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: hack/verify-dco.sh "refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "base_ref=${{ github.base_ref }} head=${{ github.event.pull_request.head.sha }}"
